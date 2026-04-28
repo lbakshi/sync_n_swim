@@ -8,7 +8,12 @@ Sync a Spotify playlist to a Shokz OpenSwim Pro headset as MP3 files. Automatica
 2. Scans the device for existing synced tracks (identified by Spotify track ID in filename)
 3. Deletes tracks that were removed from the playlist
 4. Downloads missing tracks by searching YouTube and converting to MP3
-5. Optionally auto-triggers when you plug in the headset
+5. Optionally auto-triggers when you plug in the headset (macOS)
+
+## Prerequisites
+
+- Python 3.11+
+- [ffmpeg](https://ffmpeg.org/) — `brew install ffmpeg`
 
 ## Setup
 
@@ -18,7 +23,8 @@ Sync a Spotify playlist to a Shokz OpenSwim Pro headset as MP3 files. Automatica
 2. Click **Create App**
 3. Name it anything (e.g. "sync_n_swim")
 4. Set **Redirect URI** to `http://127.0.0.1:8888/callback`
-5. Copy the **Client ID**
+5. Check **Web API**
+6. Copy the **Client ID**
 
 ### 2. Find your Playlist ID
 
@@ -31,25 +37,24 @@ The playlist ID is: `37i9dQZF1DXcBWIGoYBM5M`
 ### 3. Install
 
 ```bash
-cd /Users/lucky/Code/hardware/sync_n_swim
+git clone https://github.com/lbakshi/sync_n_swim.git
+cd sync_n_swim
 python3 -m venv .venv
 .venv/bin/pip install -e .
 ```
 
-All commands below assume the venv is active (`. .venv/bin/activate`) or prefixed with `.venv/bin/`.
-
 ### 4. Configure
 
 ```bash
-sync_n_swim setup
+.venv/bin/sync_n_swim setup
 ```
 
-This will prompt for your Client ID and Playlist ID, saving them to `~/.config/sync_n_swim/.env`.
+Prompts for your Client ID and Playlist ID, saving them to `~/.config/sync_n_swim/.env`.
 
 ### 5. Authenticate
 
 ```bash
-sync_n_swim auth
+.venv/bin/sync_n_swim auth
 ```
 
 Opens your browser for Spotify login. The token is cached for future use.
@@ -58,25 +63,26 @@ Opens your browser for Spotify login. The token is cached for future use.
 
 ```bash
 # Preview what would change
-sync_n_swim sync --dry-run
+.venv/bin/sync_n_swim sync --dry-run
 
 # Sync playlist to device
-sync_n_swim sync
+.venv/bin/sync_n_swim sync
 
 # Check device and playlist status
-sync_n_swim status
+.venv/bin/sync_n_swim status
 ```
 
-## Auto-sync on connect (LaunchAgent)
+## Auto-sync on connect (macOS)
 
-To automatically sync when you plug in the headset:
+Install a LaunchAgent that automatically syncs when the headset is plugged in:
 
 ```bash
-cp launchagent/com.sync-n-swim.plist ~/Library/LaunchAgents/
-launchctl load ~/Library/LaunchAgents/com.sync-n-swim.plist
+.venv/bin/sync_n_swim install
 ```
 
-Logs go to `/tmp/sync-n-swim.log`.
+This generates a wrapper script and LaunchAgent plist with the correct paths for your machine, installs it, and starts watching for the device. You'll get macOS notifications when syncing starts and finishes.
+
+Logs: `/tmp/sync-n-swim.log`
 
 To unload:
 ```bash
@@ -89,9 +95,15 @@ Files on the device are named: `{spotify_track_id} - {artist} - {title}.mp3`
 
 The Spotify track ID prefix is how sync_n_swim identifies which songs are already on the device.
 
-## Dependencies
+## Configuration
 
-- Python 3.11+
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) — YouTube search and download
-- [ffmpeg](https://ffmpeg.org/) — Audio conversion
-- [spotipy](https://spotipy.readthedocs.io/) — Spotify API
+Config lives at `~/.config/sync_n_swim/.env`:
+
+```
+SPOTIPY_CLIENT_ID=your_client_id
+SPOTIFY_PLAYLIST_ID=your_playlist_id
+SWIM_PRO_MOUNT=/Volumes/SWIM PRO
+MP3_BITRATE=192
+```
+
+`SWIM_PRO_MOUNT` can be changed if your device mounts at a different path.
